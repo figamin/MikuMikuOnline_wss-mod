@@ -1,0 +1,76 @@
+[package]
+name = "mmo-client"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+anyhow.workspace = true
+base64.workspace = true
+bytemuck.workspace = true
+chrono.workspace = true
+egui.workspace = true
+egui-wgpu.workspace = true
+glam.workspace = true
+image.workspace = true
+mmo-assets.workspace = true
+mmo-protocol.workspace = true
+quick-xml = "0.37"
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+winit.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+boa_engine = "0.20"
+egui-winit.workspace = true
+pollster.workspace = true
+rodio = { version = "0.20", default-features = false, features = ["wav", "vorbis", "mp3", "symphonia-mp3", "symphonia-vorbis", "symphonia-wav"] }
+tokio.workspace = true
+tokio-tungstenite.workspace = true
+futures-util.workspace = true
+tracing-subscriber.workspace = true
+wgpu.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+boa_engine = "0.20"
+console_error_panic_hook = "0.1"
+console_log = "1"
+log = "0.4"
+egui-winit = { version = "0.31", default-features = false }
+getrandom = { version = "0.2", features = ["js"] }
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+wgpu = { version = "24", features = ["webgl"] }
+web-sys = { version = "0.3", features = [
+    "Window",
+    "Document",
+    "Element",
+    "HtmlElement",
+    "HtmlCanvasElement",
+    "HtmlAnchorElement",
+    "Location",
+    "Storage",
+    "WebSocket",
+    "MessageEvent",
+    "CloseEvent",
+    "ErrorEvent",
+    "BinaryType",
+    "Blob",
+    "BlobPropertyBag",
+    "Url",
+    "Performance",
+    "AudioContext",
+    "AudioDestinationNode",
+    "GainNode",
+    "AudioBuffer",
+    "AudioBufferSourceNode",
+    "AudioParam",
+    "DragEvent",
+    "DataTransfer",
+    "FileList",
+    "File",
+] }

@@ -1,0 +1,60 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/mmo-protocol",
+    "crates/mmo-server",
+    "crates/mmo-assets",
+    "crates/mmo-client",
+]
+
+[workspace.package]
+version = "0.4.3"
+edition = "2021"
+
+[workspace.dependencies]
+mmo-protocol = { path = "crates/mmo-protocol" }
+mmo-assets = { path = "crates/mmo-assets" }
+
+# Serialization / Data
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+anyhow = "1"
+
+# Crypto / Compression
+aes = "0.8"
+cipher = "0.4"
+rsa = { version = "0.9", features = ["sha1", "sha2"] }
+sha1 = "0.10"
+sha2 = "0.10"
+whirlpool = "0.10"
+pkcs8 = { version = "0.10", features = ["alloc"] }
+rand = "0.8"
+rand_core = "0.6"
+lz4_flex = "0.11"
+base64 = "0.22"
+
+# Math / Assets
+glam = { version = "0.29", features = ["serde"] }
+encoding_rs = "0.8"
+image = { version = "0.25", default-features = false, features = ["png", "bmp", "tga", "jpeg"] }
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+chrono = "0.4"
+
+# Async / Networking (native)
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = "0.26"
+futures-util = "0.3"
+clap = { version = "4", features = ["derive"] }
+
+# Graphics / UI
+wgpu = "24"
+winit = "0.30"
+egui = "0.31"
+egui-wgpu = "0.31"
+egui-winit = "0.31"
+pollster = "0.4"
+bytemuck = { version = "1", features = ["derive"] }
