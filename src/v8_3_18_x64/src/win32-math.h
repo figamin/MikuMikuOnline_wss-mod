@@ -37,6 +37,8 @@
 #error Wrong environment, expected MSVC.
 #endif  // _MSC_VER
 
+#if (_MSC_VER < 1800)
+
 enum {
   FP_NAN,
   FP_INFINITE,
@@ -57,5 +59,11 @@ int fpclassify(double x);
 int signbit(double x);
 
 }  // namespace std
+
+#else
+
+#include <cmath>
+
+#endif
 
 #endif  // V8_WIN32_MATH_H_

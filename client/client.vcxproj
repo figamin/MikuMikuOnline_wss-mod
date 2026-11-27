@@ -270,6 +270,20 @@
     <ClCompile Include="scene\Init.cpp" />
     <ClCompile Include="scene\MainLoop.cpp" />
     <ClCompile Include="scene\Option.cpp" />
+    <ClCompile Include="scene\VideoOption.cpp" />
+    <ClCompile Include="VideoMode.cpp" />
+    <ClCompile Include="..\src\DxLibMake3_22e\DxModelLoader3.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles></ForcedIncludeFiles>
+      <AdditionalIncludeDirectories>..\src\DxLibMake3_22e;..\src\DxLibMake3_22e\Windows;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>4996;4244;4267;4305;4018;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="..\src\DxLibMake3_22e\DxModelLoader4.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles></ForcedIncludeFiles>
+      <AdditionalIncludeDirectories>..\src\DxLibMake3_22e;..\src\DxLibMake3_22e\Windows;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>4996;4244;4267;4305;4018;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
     <ClCompile Include="scene\ServerChange.cpp" />
     <ClCompile Include="scene\Title.cpp" />
     <ClCompile Include="ScriptEnvironment.cpp" />
@@ -348,6 +362,8 @@
     <ClInclude Include="scene\Init.hpp" />
     <ClInclude Include="scene\MainLoop.hpp" />
     <ClInclude Include="scene\Option.hpp" />
+    <ClInclude Include="scene\VideoOption.hpp" />
+    <ClInclude Include="VideoMode.hpp" />
     <ClInclude Include="scene\ServerChange.hpp" />
     <ClInclude Include="scene\Title.hpp" />
     <ClInclude Include="ScriptEnvironment.hpp" />

@@ -26,6 +26,8 @@ class ConfigManager
         bool fullscreen_;
         int screen_width_;
         int screen_height_;
+        int window_mode_;
+        int antialias_samples_;
 		std::list<std::string> lobby_servers_;
 		// Added the ability to change lobby server via json
         bool antialias_;
@@ -52,6 +54,15 @@ class ConfigManager
         bool fullscreen() const;
         int screen_width() const;
         int screen_height() const;
+
+        int resolution_width() const;
+        int resolution_height() const;
+        void set_resolution(int width, int height);
+        int window_mode() const;
+        void set_window_mode(int mode);
+        int antialias_samples() const;
+        void set_antialias_samples(int samples);
+        void SaveOptions();
 		const std::list<std::string>& lobby_servers() const;
 		// Added the ability to change lobby server via json
         bool antialias() const;

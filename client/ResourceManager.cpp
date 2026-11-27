@@ -151,8 +151,12 @@ void ResourceManager::BuildModelFileTree()
 							auto extension = it->path().extension().string();
 							if (extension == ".mv1" || extension == ".x"
 								|| extension == ".pmd" || extension == ".pmx") {
-									model_path = it->path();
-									break;
+									if (model_path.empty() || (model_path.extension().string() == ".pmd" && extension == ".pmx")) {
+										model_path = it->path();
+									}
+									if (extension == ".pmx" || extension == ".mv1" || extension == ".x") {
+										break;
+									}
 							}
 						}
 
@@ -258,7 +262,7 @@ int LoadFile(const TCHAR *FilePath, void **FileImageAddr, int *FileSize)
 	*FileSize = static_cast<int>(ifs.tellg());
 	ifs.seekg (0, std::ios::beg);
 
-	auto buffer = reinterpret_cast<char*>(tlsf_new(ResourceManager::memory_pool(), *FileSize));
+	auto buffer = new char[*FileSize];
 	ifs.read(buffer, *FileSize);
 	*FileImageAddr = buffer;
 	
@@ -332,7 +336,7 @@ int FileReadFunc(const TCHAR *FilePath, void **FileImageAddr, int *FileSize, voi
 
 int FileReleaseFunc(void *MemoryAddr, void *FileReadFuncData)
 {
-	tlsf_delete(ResourceManager::memory_pool(), MemoryAddr);
+	delete[] static_cast<char*>(MemoryAddr);
 	return 0;
 }
 
@@ -508,6 +512,9 @@ ModelHandle ResourceManager::LoadModelFromName(const tstring& name, bool async)
 	if (filepath.size() > 0) {
 		auto it = shared_model_data_.find(unicode::ToTString(filepath));
 		if (it != shared_model_data_.end()) {
+			if (!async) {
+				it->second->WaitLoaded();
+			}
 			return ModelHandle(it->second);
 		}else{
 			auto funcdata = std::make_shared<ReadFuncData>(info);
@@ -553,9 +560,11 @@ ModelHandle ResourceManager::LoadModelFromName(const tstring& name, bool async)
 			SetMainWindowText(unicode::ToTString(MMO_VERSION_TEXT_LOADING).c_str());
 			int handle = MV1LoadModelFromMem( FileImage.get(), FileSize, FileReadFunc, FileReleaseFunc, &(*funcdata));
 
-			auto material_num = MV1GetMaterialNum(handle);
-			for(int i = 0; i < material_num; ++i){
-				MV1SetMaterialType(handle,i,DX_MATERIAL_TYPE_TOON_2);
+			if (!async) {
+				auto material_num = MV1GetMaterialNum(handle);
+				for(int i = 0; i < material_num; ++i){
+					MV1SetMaterialType(handle,i,DX_MATERIAL_TYPE_TOON_2);
+				}
 			}
 			// Changed to restore async loading
 			// SetMotionNames(handle, *funcdata);
@@ -570,7 +579,9 @@ ModelHandle ResourceManager::LoadModelFromName(const tstring& name, bool async)
 
 			SharedModelDataPtr shared_data = 
 				std::make_shared<SharedModelData>(handle,funcdata, std::make_shared<ptree>(info),async);
-
+			if (async) {
+				shared_data->async_file_image_ = FileImage;
+			}
 
 			shared_model_data_[unicode::ToTString(filepath)] = shared_data;
 
@@ -746,6 +757,7 @@ ImageHandle::operator int() const
 // Modified to support async loading
 SharedModelData::SharedModelData(int base_handle, const ReadFuncDataPtr& funcdata, const PtreePtr& property, bool async_load) :
 base_handle_(base_handle),
+base_handed_out_(false),
 // Modified to support async loading
 //	property_(property)
 // Modified to support async loading
@@ -765,18 +777,65 @@ const ptree& SharedModelData::property() const
 
 int SharedModelData::DuplicateHandle()
 {
+	if (async_load_ || base_handle_ == -1) {
+		return -1;
+	}
+
 	int handle = MV1DuplicateModel(base_handle_);
-    if ( handle != -1){
-    // assert(handle != -1);
-    	handles_.push_back(handle);
-	    return handle;
-    } else {
-        return base_handle_;
-    }
+	if (handle != -1) {
+		handles_.push_back(handle);
+		return handle;
+	}
+
+	if (!base_handed_out_) {
+		base_handed_out_ = true;
+		return base_handle_;
+	}
+	return -1;
+}
+
+void SharedModelData::FinishLoading()
+{
+	auto material_num = MV1GetMaterialNum(base_handle_);
+	for (int i = 0; i < material_num; ++i) {
+		MV1SetMaterialType(base_handle_, i, DX_MATERIAL_TYPE_TOON_2);
+	}
+	SetMotionNames(base_handle_, *funcdata_);
+	async_load_ = false;
+	async_file_image_.reset();
+}
+
+int SharedModelData::CheckLoaded()
+{
+	if (!async_load_) {
+		return base_handle_ != -1 ? TRUE : -1;
+	}
+
+	int state = CheckHandleASyncLoad(base_handle_);
+	if (state == FALSE) {
+		FinishLoading();
+		return TRUE;
+	} else if (state == -1) {
+		return -1;
+	}
+	return FALSE;
+}
+
+void SharedModelData::WaitLoaded()
+{
+	if (async_load_) {
+		WaitHandleASyncLoad(base_handle_);
+		if (CheckHandleASyncLoad(base_handle_) == FALSE) {
+			FinishLoading();
+		}
+	}
 }
 
 SharedModelData::~SharedModelData()
 {
+	if (async_load_ && base_handle_ != -1) {
+		WaitHandleASyncLoad(base_handle_);
+	}
 	BOOST_FOREACH(int handle, handles_) {
 		MV1DeleteModel(handle);
 	}
@@ -786,19 +845,19 @@ SharedModelData::~SharedModelData()
 // Modified to support async loading
 int ModelHandle::CheckLoaded()
 {
-	if (!shared_data_->async_load_) {
-		return TRUE;
-	} else if (shared_data_->async_load_ && CheckHandleASyncLoad(handle_) == FALSE) {
-        handle_ = MV1DuplicateModel(handle_);
-		SetMotionNames(handle_, *shared_data_->funcdata_);
-		shared_data_ -> async_load_ = false;
-		return TRUE;
-    } else if (shared_data_ -> async_load_ && CheckHandleASyncLoad(handle_) == -1) {
-        // Error during async loading
-        return -1;
-    } else {
-		return FALSE;
+	if (!shared_data_) {
+		return -1;
 	}
+
+	int state = shared_data_->CheckLoaded();
+	if (state != TRUE) {
+		return state;
+	}
+
+	if (handle_ == -1) {
+		handle_ = shared_data_->DuplicateHandle();
+	}
+	return handle_ != -1 ? TRUE : -1;
 }
 
 
@@ -810,7 +869,8 @@ shared_data_(shared_data),
 
 }
 
-ModelHandle::ModelHandle()
+ModelHandle::ModelHandle() :
+	handle_(-1)
 {
 
 }

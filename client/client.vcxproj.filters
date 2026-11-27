@@ -137,6 +137,14 @@
     <ClCompile Include="scene\Option.cpp">
       <Filter>ソース ファイル\client\scene</Filter>
     </ClCompile>
+    <ClCompile Include="scene\VideoOption.cpp">
+      <Filter>ソース ファイル\client\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\DxLibMake3_22e\DxModelLoader3.cpp" />
+    <ClCompile Include="..\src\DxLibMake3_22e\DxModelLoader4.cpp" />
+    <ClCompile Include="VideoMode.cpp">
+      <Filter>ソース ファイル\client</Filter>
+    </ClCompile>
     <ClCompile Include="scene\ServerChange.cpp">
       <Filter>ソース ファイル\client\scene</Filter>
     </ClCompile>
@@ -306,6 +314,12 @@
     </ClInclude>
     <ClInclude Include="scene\Option.hpp">
       <Filter>ヘッダー ファイル\client\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\VideoOption.hpp">
+      <Filter>ヘッダー ファイル\client\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="VideoMode.hpp">
+      <Filter>ヘッダー ファイル\client</Filter>
     </ClInclude>
     <ClInclude Include="scene\ServerChange.hpp">
       <Filter>ヘッダー ファイル\client\scene</Filter>

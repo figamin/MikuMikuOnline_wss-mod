@@ -35,6 +35,8 @@ void ConfigManager::LoadConfigure()
     screen_width_ = pt.get<int>("screen_width", 800);
     screen_height_ = pt.get<int>("screen_height", 600);
     antialias_ = pt.get<bool>("antialias", false);
+    antialias_samples_ = antialias_ ? 4 : 0;
+    window_mode_ = fullscreen_ ? 1 : 0;
     host_ = pt.get<std::string>("host", "127.0.0.1");
     port_ = pt.get<uint16_t>("port", 39390);
     max_script_execution_time_ = pt.get<int>("max_script_execution_time", 5000);
@@ -76,6 +78,14 @@ void ConfigManager::Load(const std::string& filename)
 	gamepad_sshot_ =	pt.get("gamepad_sshot", 0);
     camera_direction_ =	pt.get("camera_direction", 0);
 	walk_change_type_ = pt.get("walk_change_type",0);
+
+	screen_width_ = std::max(pt.get("screen_width", screen_width_), MIN_SCREEN_WIDTH);
+	screen_height_ = std::max(pt.get("screen_height", screen_height_), MIN_SCREEN_HEIGHT);
+	window_mode_ = pt.get("window_mode", window_mode_);
+	if (window_mode_ < 0 || window_mode_ > 2) window_mode_ = 0;
+	antialias_samples_ = pt.get("antialias_samples", antialias_samples_);
+	fullscreen_ = (window_mode_ == 1);
+	antialias_ = (antialias_samples_ > 0);
 }
 
 void ConfigManager::Save(const std::string& filename)
@@ -102,6 +112,10 @@ void ConfigManager::Save(const std::string& filename)
 	pt.put("gamepad_sshot", gamepad_sshot_);
 	pt.put("camera_direction", camera_direction_);
 	pt.put("walk_change_type", walk_change_type_);
+	pt.put("screen_width", screen_width_);
+	pt.put("screen_height", screen_height_);
+	pt.put("window_mode", window_mode_);
+	pt.put("antialias_samples", antialias_samples_);
 	// Added the ability to save walk change type
 	write_xml(filename, pt);
 }
@@ -113,11 +127,19 @@ bool ConfigManager::fullscreen() const
 
 int ConfigManager::screen_width() const
 {
+    int width = 0;
+    if (GetScreenState(&width, nullptr, nullptr) == 0 && width > 0) {
+        return width;
+    }
     return screen_width_;
 }
 
 int ConfigManager::screen_height() const
 {
+    int height = 0;
+    if (GetScreenState(nullptr, &height, nullptr) == 0 && height > 0) {
+        return height;
+    }
     return screen_height_;
 }
 
@@ -298,4 +320,47 @@ void ConfigManager::set_camera_direction(int value)
 const std::list<std::string>& ConfigManager::lobby_servers() const
 {
 	return lobby_servers_;
+}
+
+int ConfigManager::resolution_width() const
+{
+	return screen_width_;
+}
+
+int ConfigManager::resolution_height() const
+{
+	return screen_height_;
+}
+
+void ConfigManager::set_resolution(int width, int height)
+{
+	screen_width_ = std::max(width, MIN_SCREEN_WIDTH);
+	screen_height_ = std::max(height, MIN_SCREEN_HEIGHT);
+}
+
+int ConfigManager::window_mode() const
+{
+	return window_mode_;
+}
+
+void ConfigManager::set_window_mode(int mode)
+{
+	window_mode_ = (mode >= 0 && mode <= 2) ? mode : 0;
+	fullscreen_ = (window_mode_ == 1);
+}
+
+int ConfigManager::antialias_samples() const
+{
+	return antialias_samples_;
+}
+
+void ConfigManager::set_antialias_samples(int samples)
+{
+	antialias_samples_ = (samples == 2 || samples == 4 || samples == 8) ? samples : 0;
+	antialias_ = (antialias_samples_ > 0);
+}
+
+void ConfigManager::SaveOptions()
+{
+	Save("./user/options.xml");
 }

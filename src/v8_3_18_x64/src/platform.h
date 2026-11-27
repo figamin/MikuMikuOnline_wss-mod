@@ -73,6 +73,7 @@ int signbit(double x);
 
 int strncasecmp(const char* s1, const char* s2, int n);
 
+#if (_MSC_VER < 1800)
 inline int lrint(double flt) {
   int intgr;
 #if defined(V8_TARGET_ARCH_IA32)
@@ -89,6 +90,7 @@ inline int lrint(double flt) {
 #endif
   return intgr;
 }
+#endif
 
 
 #endif  // _MSC_VER

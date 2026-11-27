@@ -42,7 +42,7 @@
 #include "unicode.h"
 #include "utils.h"
 
-#ifdef _MSC_VER
+#if defined(_MSC_VER) && (_MSC_VER < 1800)
 namespace std {
 
 // Usually defined in math.h, but not in MSVC.

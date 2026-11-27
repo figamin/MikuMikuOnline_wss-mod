@@ -159,6 +159,16 @@ void server()
             break;
 
 
+        case network::header::ServerReceivePong:
+        {
+            if (auto session = c.session().lock()) {
+                uint32_t sent_time = 0;
+                network::Utils::Deserialize(c.body(), &sent_time);
+                server.ReceivePong(session->id(), sent_time);
+            }
+        }
+            break;
+
         // Position info received
         case network::header::ServerUpdatePlayerPosition:
         {

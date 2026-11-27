@@ -3484,6 +3484,8 @@ static int _MV1LoadModelToVMD_PMX(
 							if( PmxIKInfoFirst )
 							{
 								MV1LoadModelToPMX_SetupIK( PmxBoneInfo, PmxIKInfoFirst ) ;
+
+								MV1LoadModelToPMX_SetupMatrix( PmxBoneInfo, PmxBoneNum, FALSE, FALSE ) ;
 							}
 						}
 					}

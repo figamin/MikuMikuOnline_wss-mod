@@ -20,7 +20,8 @@ namespace network {
             acceptor_(io_service_, endpoint_),
             socket_udp_(io_service_, udp::endpoint(udp::v4(), config_.port())),
             udp_packet_count_(0),
-			recent_chat_log_(10)
+			recent_chat_log_(10),
+			ping_timer_(io_service_)
     {
     }
 
@@ -70,6 +71,9 @@ namespace network {
                   boost::asio::placeholders::error,
                   boost::asio::placeholders::bytes_transferred));
         }
+
+        ping_timer_.expires_from_now(boost::posix_time::seconds(PING_INTERVAL_SEC));
+        ping_timer_.async_wait([this](const boost::system::error_code& e) { PingTick(e); });
 
         boost::asio::io_service::work work(io_service_);
         io_service_.run();
@@ -429,5 +433,61 @@ namespace network {
             boost::bind(
               &ServerSession::ReceiveTCP, shared_from_this(),
               boost::asio::placeholders::error));
+    }
+
+    uint32_t Server::NowMilliseconds()
+    {
+        return static_cast<uint32_t>(boost::posix_time::microsec_clock::universal_time()
+            .time_of_day().total_milliseconds());
+    }
+
+    void Server::PingTick(const boost::system::error_code& error)
+    {
+        if (error) {
+            return;
+        }
+
+        std::string list;
+        const uint32_t now = NowMilliseconds();
+        BOOST_FOREACH(SessionWeakPtr& ptr, sessions_) {
+            if (auto session = ptr.lock()) {
+                const uint32_t id = session->id();
+                if (id == 0) {
+                    continue;
+                }
+                auto it = pings_.find(id);
+                if (it != pings_.end()) {
+                    const uint16_t ping = it->second;
+                    list.append(reinterpret_cast<const char*>(&id), sizeof(id));
+                    list.append(reinterpret_cast<const char*>(&ping), sizeof(ping));
+                }
+                session->Send(ClientReceivePing(now));
+            }
+        }
+        if (!list.empty()) {
+            SendAll(ClientReceivePingList(list));
+        }
+
+        for (auto it = pings_.begin(); it != pings_.end(); ) {
+            bool online = false;
+            BOOST_FOREACH(SessionWeakPtr& ptr, sessions_) {
+                if (auto session = ptr.lock()) {
+                    if (session->id() == it->first) { online = true; break; }
+                }
+            }
+            it = online ? std::next(it) : pings_.erase(it);
+        }
+
+        ping_timer_.expires_from_now(boost::posix_time::seconds(PING_INTERVAL_SEC));
+        ping_timer_.async_wait([this](const boost::system::error_code& e) { PingTick(e); });
+    }
+
+    void Server::ReceivePong(uint32_t user_id, uint32_t sent_time)
+    {
+        const uint32_t now = NowMilliseconds();
+        if (user_id == 0 || now < sent_time) {
+            return;
+        }
+        pings_[user_id] = static_cast<uint16_t>(std::min<uint32_t>(now - sent_time, 9999));
     }
 }

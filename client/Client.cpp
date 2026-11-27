@@ -170,6 +170,16 @@ Client::Client(const std::string& host,
                     }
                     break;
 
+                    case network::header::ClientReceivePing:
+                    {
+                        if (auto session = c.session().lock()) {
+                            uint32_t sent_time = 0;
+                            Utils::Deserialize(c.body(), &sent_time);
+                            session->Send(network::ServerReceivePong(sent_time));
+                        }
+                    }
+                    break;
+
                     // Average limit update
                     case network::header::ClientReceiveWriteAverageLimitUpdate:
                     {

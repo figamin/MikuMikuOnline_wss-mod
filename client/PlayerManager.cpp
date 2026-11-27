@@ -185,7 +185,10 @@ void PlayerManager::Update()
 		const auto& current_model = player->current_model_name();
 		auto model = player->model_name();
 
-		// Don't remove the model when switching channels
+		if (!player->login()) {
+			model = "";
+		}
+
         /*
 		if (player->channel() != GetMyself()->channel()) {
 			model = "";
@@ -193,61 +196,47 @@ void PlayerManager::Update()
         */
 
        
-        if (player->current_model_name() != model) {
-        // Code is modified so the model is not removed immediately in async mode
-        /*
-  			if (player->id() != 0) {
-				if (char_data_providers_.find(player->id()) != char_data_providers_.end()) {
-					RemoveCharacter(player->id());
-					Logger::Debug(_T("Remove char %d %s"), player->id(), unicode::ToTString(player->current_model_name()));	
-				}
-			}
-        */
-		    // player->set_current_model_name("");
-            // if (config_manager->modelload_mode()==0){
-			    if (player->id() != 0) {
-				    if (char_data_providers_.find(player->id()) != char_data_providers_.end()) {
-					    RemoveCharacter(player->id());
-					    Logger::Debug(_T("Remove char %d %s"), player->id(), unicode::ToTString(player->current_model_name()));	
-				    }
-			    }
-			    player->set_current_model_name("");
-            // }
-		}
+        const bool is_myself = player->id() == GetMyself()->id();
+        const bool same_channel = player->channel() == GetMyself()->channel();
 
-		// Made it so that the model is not loaded when the channel user's model is changed
-		if (player->channel() != GetMyself()->channel()) {
-			model = "";
-		}
-
-        // Async loading is supported from here
-        /*
-    	if (player->current_model_name().empty() && !model.empty()) {
-    		if (player->id() != GetMyself()->id()) {
-    			AddCharacter<PlayerCharacter>(player->id(), unicode::ToTString(player->model_name()));
-    
-    			player->set_current_model_name(player->model_name());
-    		}
-    	}
-        */
-    	if (player->id() != GetMyself()->id()) {
-        	if (player->current_model_name().empty() && !model.empty()) {
-				AddCharacter<PlayerCharacter>(player->id(), unicode::ToTString(player->model_name()));
-
-				player->set_current_model_name(player->model_name());
-            /*  
-            } else {
-                if (!model.empty() && !player->current_model_name().empty() && player->current_model_name() != model) {
-                    // Async loading started
-                    if (ResourceManager::IsCachedModelName(unicode::ToTString(player->model_name())) == false){
-                        AddCharacter<PlayerCharacter>(player->id(), unicode::ToTString(player->model_name()));
-                    }
-                    // Model loading completed confirmation
-                    // Loading complete
-                    // Old models released
-                    player->set_current_model_name(player->model_name());
+        if (!is_myself && same_channel && !model.empty()) {
+            if (player->current_model_name() != model) {
+                auto pending = pending_models_.find(player->id());
+                if (pending == pending_models_.end() || pending->second.first != model) {
+                    pending_models_[player->id()] = std::make_pair(model,
+                        ResourceManager::LoadModelFromName(unicode::ToTString(model), true));
+                    pending = pending_models_.find(player->id());
                 }
-            */
+
+                auto& loading = pending->second.second;
+                const int state = loading ? loading.CheckLoaded() : -1;
+                if (state != FALSE) {
+                    if (char_data_providers_.find(player->id()) != char_data_providers_.end()) {
+                        RemoveCharacter(player->id());
+                        Logger::Debug(_T("Remove char %d %s"), player->id(), unicode::ToTString(player->current_model_name()));
+                    }
+                    if (state == TRUE) {
+                        AddCharacter<PlayerCharacter>(player->id(), loading);
+                    } else {
+                        Logger::Error(_T("Failed to load model %s"), unicode::ToTString(model));
+                    }
+                    player->set_current_model_name(model);
+                    pending_models_.erase(pending);
+                }
+            } else {
+                pending_models_.erase(player->id());
+            }
+        } else {
+            pending_models_.erase(player->id());
+
+            if (player->current_model_name() != model) {
+                if (player->id() != 0) {
+                    if (char_data_providers_.find(player->id()) != char_data_providers_.end()) {
+                        RemoveCharacter(player->id());
+                        Logger::Debug(_T("Remove char %d %s"), player->id(), unicode::ToTString(player->current_model_name()));
+                    }
+                }
+                player->set_current_model_name("");
             }
         }
 
@@ -554,12 +543,17 @@ std::map<unsigned int, std::unique_ptr<CharacterDataProvider>>& PlayerManager::c
 template <typename CharacterType>
 void PlayerManager::AddCharacter(unsigned int user_id, const tstring& model_name)
 {
-    auto world_manager = manager_accessor_->world_manager().lock();
+    AddCharacter<CharacterType>(user_id, ResourceManager::LoadModelFromName(model_name));
+}
+
+template <typename CharacterType>
+void PlayerManager::AddCharacter(unsigned int user_id, const ModelHandle& model)
+{
     std::unique_ptr<CharacterDataProvider> cdp_ptr(new CharacterDataProvider());
     auto& cdp = *cdp_ptr;
     char_data_providers_[user_id] = move(cdp_ptr);
     cdp.set_id(user_id);
-    cdp.set_model(ResourceManager::LoadModelFromName(model_name));
+    cdp.set_model(model);
     ResourceManager::SetModelEdgeSize(cdp.model().handle());
     auto character = std::make_shared<CharacterType>(cdp, stage_ptr_holder_, timer_);
     charmgr_->Add(user_id, character);

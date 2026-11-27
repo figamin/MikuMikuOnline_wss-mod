@@ -69,6 +69,9 @@ class Player : public std::enable_shared_from_this<Player> {
 
         bool login() const;
         void set_login(bool login);
+
+        int ping() const { return ping_; }
+        void set_ping(int ping) { ping_ = ping; }
 		unsigned char channel() const;
 		void set_channel(unsigned char channel);
 
@@ -98,6 +101,7 @@ class Player : public std::enable_shared_from_this<Player> {
         std::string trip_;
         std::string model_name_, current_model_name_;
         bool login_;
+        int ping_ = -1;
 		unsigned char channel_;
         unsigned int revision_;
         PlayerPosition pos_;

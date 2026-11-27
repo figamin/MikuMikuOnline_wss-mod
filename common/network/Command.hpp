@@ -147,6 +147,14 @@ typedef boost::weak_ptr<Session> SessionWeakPtr;
 	typedef CommandTemplate1<header::ServerReceiveJSON,
 		const std::string&> ServerReceiveJSON;
 
+	typedef CommandTemplate1<header::ClientReceivePing,
+		uint32_t> ClientReceivePing;
+	typedef CommandTemplate1<header::ServerReceivePong,
+		uint32_t> ServerReceivePong;
+
+	typedef CommandTemplate1<header::ClientReceivePingList,
+		const std::string&> ClientReceivePingList;
+
 	typedef CommandTemplate2<header::ClientReceiveJSON,
 		const std::string&, const std::string&> ClientReceiveJSON;
 

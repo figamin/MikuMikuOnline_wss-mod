@@ -6,7 +6,9 @@
 
 #include <string>
 #include <list>
+#include <map>
 #include <functional>
+#include <boost/asio/deadline_timer.hpp>
 #include <boost/circular_buffer.hpp>
 #include "../common/network/Session.hpp"
 #include "Config.hpp"
@@ -55,6 +57,8 @@ class Server {
 		void SendUDP(const std::string& message, const boost::asio::ip::udp::endpoint endpoint);
 		void SendPublicPing();
 
+		void ReceivePong(uint32_t user_id, uint32_t sent_time);
+
 		bool IsBlockedAddress(const boost::asio::ip::address& address);
 
     private:
@@ -65,6 +69,9 @@ class Server {
         void WriteUDP(const boost::system::error_code& error, boost::shared_ptr<std::string> holder);
 
         void FetchUDP(const std::string& buffer, const boost::asio::ip::udp::endpoint endpoint);
+
+        void PingTick(const boost::system::error_code& error);
+        static uint32_t NowMilliseconds();
 
     private:
 	   Config config_;
@@ -88,6 +95,10 @@ class Server {
 
 	   boost::circular_buffer<std::string> recent_chat_log_;
 	   std::list<udp::resolver::iterator> lobby_hosts_;
+
+	   boost::asio::deadline_timer ping_timer_;
+	   std::map<uint32_t, uint16_t> pings_;
+	   static const int PING_INTERVAL_SEC = 2;
 
 };
 

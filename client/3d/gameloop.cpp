@@ -51,12 +51,27 @@ int KeyChecker::GetKeyCount(size_t key_code) const
 const float GameLoop::CAMERA_MIN_RADIUS = 2.0f;
 const float GameLoop::CAMERA_MAX_RADIUS = 40.0f;
 
+namespace {
+
+float LocalTimeZoneLongitude()
+{
+	TIME_ZONE_INFORMATION tz;
+	ZeroMemory(&tz, sizeof(tz));
+	GetTimeZoneInformation(&tz);
+	float longitude = -tz.Bias / 60.0f * 15.0f;
+	while (longitude > 180.0f) longitude -= 360.0f;
+	while (longitude < -180.0f) longitude += 360.0f;
+	return longitude;
+}
+
+}
+
 GameLoop::GameLoop(const ManagerAccessorPtr& manager_accessor, const StagePtr& stage)
     : stage_(stage),
 	  manager_accessor_(manager_accessor),
       camera_default_stat(CameraStatus(7.0f, 0.8f, 0.0f, 20 * DX_PI_F / 180, false)),
       camera(camera_default_stat),
-	  light( 34.4100f, 135.2900f, stage)
+	  light( 34.4100f, LocalTimeZoneLongitude(), stage)
 {
 	// Viewing angle is 60 degrees
     SetupCamera_Perspective(DX_PI_F * 60.0f / 180.0f);

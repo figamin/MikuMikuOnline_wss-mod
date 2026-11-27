@@ -47,6 +47,9 @@ class MainLoop : public Base {
 
 		int fade_counter_;
 		// SocketServer socket_server_;
+
+		bool show_player_list_ = false;
+		void DrawPlayerList();
 };
 
 }

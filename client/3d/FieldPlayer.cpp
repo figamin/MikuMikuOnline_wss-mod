@@ -249,7 +249,7 @@ void FieldPlayer::Update()
     if (loading_model_handle_) {
         if (loading_model_handle_.CheckLoaded() == TRUE) {
             SetModel(loading_model_handle_);
-            ResourceManager::SetModelEdgeSize(loading_model_handle_);
+            ResourceManager::SetModelEdgeSize(loading_model_handle_.handle());
             current_stat_.motion = 0;
             loading_model_handle_ = ModelHandle();
         } else if (loading_model_handle_.CheckLoaded() == -1) {

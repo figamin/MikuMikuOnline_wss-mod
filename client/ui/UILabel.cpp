@@ -237,18 +237,18 @@ void UILabel::ProcessInput(InputManager* input)
     if (input->GetMouseLeftCount() == 1 && hover && GetActiveFlag() != 0) {  
         if (!on_click_.IsEmpty() && on_click_->IsFunction()) {
             on_click_.As<Function>()->CallAsFunction(Context::GetCurrent()->Global(), 0, nullptr);
-        } else if(!on_click_function_._Empty()) {
+        } else if(on_click_function_) {
             on_click_function_(this);
             parent_c_->set_visible(false);
             input->CancelMouseLeft();
         }
     } else if(hover && !hover_flag_ && GetActiveFlag() != 0) {
-        if(!on_hover_function_._Empty()) {
+        if(on_hover_function_) {
             on_hover_function_(this);
             hover_flag_ = true;
         }
     } else if(!hover && hover_flag_ && GetActiveFlag() != 0) {
-        if(!on_out_function_._Empty()) {
+        if(on_out_function_) {
             on_out_function_(this);
             hover_flag_ = false;
         }

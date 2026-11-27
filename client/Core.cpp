@@ -6,6 +6,7 @@
 #include "Core.hpp"
 #include "ServerLauncher.hpp"
 #include "ConfigManager.hpp"
+#include "VideoMode.hpp"
 #include "../common/Logger.hpp"
 #include "version.hpp"
 #include "resource.h"
@@ -68,6 +69,8 @@ void Core::MainLoop()
         if (auto next = current_scene_->NextScene()) {
             SetScene(next);
         }
+
+        VideoMode::ApplyPending();
     }
 
     if (current_scene_)
@@ -87,19 +90,11 @@ int Core::SetUpDxLib()
 	
 	Language::Initialize(config.language());
 
-    if (config.fullscreen() == 0) {
-        ChangeWindowMode(TRUE);
-    }
-
     SetAlwaysRunFlag(TRUE);
     SetMultiThreadFlag(TRUE);
     SetDoubleStartValidFlag(FALSE);
 
-    SetGraphMode(config.screen_width(), config.screen_height(), 32);
-
-    if (config.antialias() == 1) {
-        SetFullSceneAntiAliasingMode(4, 2);
-    }
+    VideoMode::SetupBeforeInit(config);
 
     if( DxLib_Init() == -1 )
         return -1;

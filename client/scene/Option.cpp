@@ -3,7 +3,11 @@
 //
 
 #include "Option.hpp"
+#include "VideoOption.hpp"
+#include "../../common/Logger.hpp"
 #include "Dashboard.hpp"
+#include "Title.hpp"
+#include "../Client.hpp"
 #include "../ManagerAccessor.hpp"
 #include "../ConfigManager.hpp"
 #include "../CommandManager.hpp"
@@ -25,7 +29,8 @@ Option::Option(const ManagerAccessorPtr& manager_accessor,
       account_manager_(manager_accessor->account_manager().lock()),
 	  background_scene_(background_scene),
       start_count_(0),
-	  end_count_(0)
+	  end_count_(0),
+	  exit_flag_(false)
 {
     manager_accessor_->set_config_manager(config_manager_);
     manager_accessor_->set_card_manager(card_manager_);
@@ -47,9 +52,16 @@ void Option::Begin()
 {
 	tabs_.push_back(std::make_shared<StatusTab>(manager_accessor_));
 	tabs_.push_back(std::make_shared<DisplayTab>(manager_accessor_));
+	tabs_.push_back(std::make_shared<VideoTab>(manager_accessor_));
 	tabs_.push_back(std::make_shared<InputTab>(manager_accessor_));
 	// Enable the Other tab
 	// tabs_.push_back(std::make_shared<OtherTab>(manager_accessor_));
+
+	exit_button_.set_width(112);
+	exit_button_.set_height(26);
+	exit_button_.set_on_click([this]() {
+		exit_flag_ = true;
+	});
 }
 
 void Option::Update()
@@ -85,12 +97,26 @@ void Option::Update()
 	}
 	base_rect_.y = std::min(-72, base_rect_.y);
 
+	exit_button_.set_left(base_rect_.x + 16);
+	exit_button_.set_top(base_rect_.y + base_rect_.height - 72);
+	exit_button_.Update();
+
 	tabs_[selecting_tab_index]->set_base_rect(base_rect_);
 	tabs_[selecting_tab_index]->Update();
 }
 
 void Option::ProcessInput(InputManager* input)
 {
+	exit_button_.ProcessInput(input);
+	if (exit_flag_) {
+		exit_flag_ = false;
+		if (auto command_manager = manager_accessor_->command_manager().lock()) {
+			command_manager->set_client(ClientUniqPtr());
+		}
+		next_scene_ = std::make_shared<Title>(manager_accessor_);
+		return;
+	}
+
     if (end_count_ > 10) {
         next_scene_ = background_scene_;
 	} else if(input->GetKeyCount(KEY_INPUT_F2) == 1) {
@@ -213,6 +239,16 @@ void Option::Draw()
 	}
 
 	tabs_[selecting_tab_index]->Draw();
+
+	exit_button_.Draw();
+	const TCHAR* exit_text = _LT("option.exit_server");
+	if (exit_text[0] == _T('[')) {
+		exit_text = _T("Exit Server");
+	}
+	int exit_text_width = GetDrawStringWidthToHandle(exit_text, _tcslen(exit_text), ResourceManager::default_font_handle());
+	DrawStringToHandle(exit_button_.left() + (exit_button_.width() - exit_text_width) / 2,
+		exit_button_.top() + (exit_button_.height() - 18) / 2,
+		exit_text, GetColor(0, 0, 0), ResourceManager::default_font_handle());
 }
 
 void Option::End()
@@ -679,7 +715,11 @@ RadioButtonItem::RadioButtonItem(const tstring& name,
             _T("system/images/gui/gui_option_selecting_bg.png"), 4, 1, 12, 24);
 
 	ptree item_array;
-	read_json(std::stringstream(unicode::ToString(items)), item_array);
+	try {
+		read_json(std::stringstream(unicode::ToString(items)), item_array);
+	} catch (const std::exception& e) {
+		Logger::Error(_T("Invalid option choices %s: %s"), items, unicode::ToTString(e.what()));
+	}
 
 	int index = 0;
 	BOOST_FOREACH(const auto& item, item_array) {

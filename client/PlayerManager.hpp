@@ -9,6 +9,7 @@
 #include <array>
 #include "Player.hpp"
 #include "ManagerAccessor.hpp"
+#include "ResourceManager.hpp"
 #include "ui/UIList.hpp"
 #include "ui/UILabel.hpp"
 
@@ -65,7 +66,11 @@ class PlayerManager : public std::enable_shared_from_this<PlayerManager> {
 
         template <typename CharacterType>
         void AddCharacter(unsigned int character_id, const tstring& model_name);
+        template <typename CharacterType>
+        void AddCharacter(unsigned int character_id, const ModelHandle& model);
         void RemoveCharacter(unsigned int user_id);
+
+        std::map<unsigned int, std::pair<std::string, ModelHandle>> pending_models_;
 
 		UIList user_action_list_;
 		bool show_action_list_;

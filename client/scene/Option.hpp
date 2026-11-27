@@ -10,6 +10,7 @@
 #include "../ManagerAccessor.hpp"
 #include "../ResourceManager.hpp"
 #include "../ui/UISuper.hpp"
+#include "../ui/UIButton.hpp"
 
 using namespace boost::property_tree;
 
@@ -47,6 +48,9 @@ class Option : public Base {
         int end_count_;
 
 		int bg_alpha_;
+
+		UIButton exit_button_;
+		bool exit_flag_;
 		Rect base_rect_;
 		std::array<ImageHandlePtr,4> base_image_handle_;
 		std::array<ImageHandlePtr,3> tab_base_image_handle_;

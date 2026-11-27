@@ -172,6 +172,28 @@ void CommandManager::FetchCommand(const network::Command& command)
 	}
 		break;
 
+	case ClientReceivePingList:
+	{
+		if (player_manager) {
+			std::string list;
+			network::Utils::Deserialize(command.body(), &list);
+			BOOST_FOREACH(const auto& player, player_manager->GetAll()) {
+				player->set_ping(-1);
+			}
+			const size_t entry_size = sizeof(uint32_t) + sizeof(uint16_t);
+			for (size_t i = 0; i + entry_size <= list.size(); i += entry_size) {
+				uint32_t user_id;
+				uint16_t ping;
+				memcpy(&user_id, list.data() + i, sizeof(user_id));
+				memcpy(&ping, list.data() + i + sizeof(user_id), sizeof(ping));
+				if (auto player = player_manager->GetFromId(user_id)) {
+					player->set_ping(ping);
+				}
+			}
+		}
+	}
+		break;
+
 	// Player position updated
 	case ClientUpdatePlayerPosition:
 	{

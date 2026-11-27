@@ -43,17 +43,20 @@ class ResourceManager {
 	private:
 		static class MemoryPool {
 			private:
-				char mem_block_[1024*1024*512];
+				static const size_t kPoolSize = 1024*1024*512;
+				char* mem_block_;
 				tlsf_pool pool_;
 			public:
-				MemoryPool()
+				MemoryPool() :
+					mem_block_(new char[kPoolSize])
 				{
-					pool_ = tlsf_create(mem_block_,sizeof(mem_block_));
+					pool_ = tlsf_create(mem_block_, kPoolSize);
 				}
 
 				~MemoryPool()
 				{
 					tlsf_destroy(pool_);
+					delete[] mem_block_;
 				}
 
 				tlsf_pool& pool()
@@ -186,14 +189,20 @@ class SharedModelData {
 
 		const ptree& property() const;
 		int DuplicateHandle();
+		int CheckLoaded();
+		void WaitLoaded();
 		// Modified to support async loading
 		operator bool() const;
 		// Modified to support async loading
 		ReadFuncDataPtr funcdata_;
 		// Modified to support async loading
 		bool async_load_;
+		std::shared_ptr<char> async_file_image_;
 	private:
+		void FinishLoading();
+
 		int base_handle_;
+		bool base_handed_out_;
 		std::list<int> handles_;
 		PtreePtr property_;
 

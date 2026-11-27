@@ -34,6 +34,10 @@ namespace header {
         ClientReceiveFullServerInfo =               0x17,
 		
 		ServerReceiveWriteLimit =					0x20,
+
+        ClientReceivePing =                         0x50,
+        ServerReceivePong =                         0x51,
+        ClientReceivePingList =                     0x52,
 		
         ServerRequestedPlainFullServerInfo =        0x40,
         ClientReceivePlainFullServerInfo =			0x41,

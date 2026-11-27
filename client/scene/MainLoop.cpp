@@ -84,8 +84,103 @@ void MainLoop::Update()
     cleanup_counter++;
 }
 
+void MainLoop::DrawPlayerList()
+{
+    int screen_width, screen_height;
+    GetScreenState(&screen_width, &screen_height, nullptr);
+    const int font = ResourceManager::default_font_handle();
+
+    const int hud_teal = GetColor(133, 211, 192);
+    const int hud_text = GetColor(34, 34, 34);
+    const int header_text = GetColor(255, 255, 255);
+    const int row_yellow = GetColor(238, 238, 175);
+    const int row_white = GetColor(255, 255, 255);
+
+    SetDrawBlendMode(DX_BLENDMODE_ALPHA, 140);
+    DrawBox(0, 0, screen_width, screen_height, GetColor(0, 0, 0), TRUE);
+    SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+
+    auto players = player_manager_->GetAll();
+    std::sort(players.begin(), players.end(), [](const PlayerPtr& a, const PlayerPtr& b) {
+        return a->name() < b->name();
+    });
+    const auto myself = player_manager_->GetMyself();
+
+    const int block = 24;           // board corner size, as in UIBoard
+    const int inset = 12;           // content inset, as in the radar
+    const int row_height = 18;
+    const int header_height = 20;
+    const int width = std::min(420, screen_width - 40);
+    const int max_rows = std::max(1, (screen_height - 80 - header_height - inset * 2) / row_height - 1);
+    const int rows = std::min(static_cast<int>(players.size()), max_rows);
+    const bool overflow = rows < static_cast<int>(players.size());
+    const int height = inset * 2 + header_height + 4 + (rows + (overflow ? 1 : 0)) * row_height;
+    const int x = (screen_width - width) / 2;
+    const int y = std::max(20, (screen_height - height) / 2);
+
+    static std::array<ImageHandlePtr, 4> board;
+    if (!board[0]) {
+        board = ResourceManager::LoadCachedDivGraph<4>(_T("system/images/gui/gui_board_bg.png"), 2, 2, 24, 24);
+    }
+    SetDrawBlendMode(DX_BLENDMODE_ADD, 255);
+    DrawGraph(x, y, *board[0], TRUE);
+    DrawGraph(x + width - block, y, *board[1], TRUE);
+    DrawGraph(x, y + height - block, *board[2], TRUE);
+    DrawTurnGraph(x + width - block, y + height - block, *board[2], TRUE);
+    DrawRectExtendGraphF(x + block, y, x + width - block, y + block, 0, 0, 1, block, *board[1], TRUE);
+    DrawRectExtendGraphF(x + block, y + height - block, x + width - block, y + height, 0, 0, 1, block, *board[3], TRUE);
+    DrawRectExtendGraphF(x, y + block, x + block, y + height - block, 0, 0, block, 1, *board[2], TRUE);
+    DrawRectExtendGraphF(x + width - block, y + block, x + width, y + height - block, 0, 0, block, 1, *board[3], TRUE);
+    DrawRectExtendGraphF(x + block, y + block, x + width - block, y + height - block, 0, 0, 1, 1, *board[3], TRUE);
+    SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+
+    const int left = x + inset;
+    const int right = x + width - inset;
+    const int text_pad = 4;
+
+    const tstring title = (tformat(_T("Players (%d)")) % players.size()).str();
+    DrawStringToHandle(left + text_pad, y + inset + 1, title.c_str(), header_text, font);
+    const TCHAR* ping_header = _T("Ping");
+    DrawStringToHandle(right - text_pad - GetDrawStringWidthToHandle(ping_header, _tcslen(ping_header), font),
+        y + inset + 1, ping_header, header_text, font);
+
+    const int rows_top = y + inset + header_height + 4;
+    for (int i = 0; i < rows; ++i) {
+        const auto& player = players[i];
+        const int row_y = rows_top + i * row_height;
+        const bool is_me = myself && player->id() == myself->id();
+
+        SetDrawBlendMode(DX_BLENDMODE_ALPHA, 204);
+        DrawBox(left, row_y, right, row_y + row_height,
+            is_me ? hud_teal : (i % 2 == 0 ? row_yellow : row_white), TRUE);
+        SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+
+        tstring name = unicode::ToTString(player->name());
+        if (name.empty()) {
+            name = _T("(no name)");
+        }
+        DrawStringToHandle(left + text_pad, row_y + 1, name.c_str(), hud_text, font);
+
+        const int ping = player->ping();
+        const tstring ping_text = ping < 0 ? tstring(_T("-")) : (tformat(_T("%d ms")) % ping).str();
+        const int ping_color = ping < 0 ? GetColor(110, 110, 110)
+            : ping < 80 ? GetColor(30, 130, 60)
+            : ping < 150 ? GetColor(170, 120, 0)
+            : GetColor(190, 40, 40);
+        DrawStringToHandle(right - text_pad - GetDrawStringWidthToHandle(ping_text.c_str(), ping_text.size(), font),
+            row_y + 1, ping_text.c_str(), ping_color, font);
+    }
+
+    if (overflow) {
+        const tstring more = (tformat(_T("and %d more")) % (players.size() - rows)).str();
+        DrawStringToHandle(left + text_pad, rows_top + rows * row_height + 1, more.c_str(), hud_text, font);
+    }
+}
+
 void MainLoop::ProcessInput(InputManager* input)
 {
+    show_player_list_ = input->GetKeyCount(KEY_INPUT_TAB) > 0;
+
     if(world_manager_->stage()->host_change_flag())
     {
         next_scene_ = std::make_shared<scene::ServerChange>(manager_accessor_);
@@ -144,6 +239,10 @@ void MainLoop::Draw()
     card_manager_->Draw();
     if (auto window_manager = manager_accessor_->window_manager().lock()) {
         window_manager->Draw();
+    }
+
+    if (show_player_list_) {
+        DrawPlayerList();
     }
 
     if (snapshot_) {

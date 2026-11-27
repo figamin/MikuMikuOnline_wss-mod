@@ -112,7 +112,11 @@ void MotionPlayer::Next(int diff_time)
 
 void MotionPlayer::SetBlendRateToModel()
 {
-    float prev_blend_rate = static_cast<float>(prev_blend_rate_) / blend_time_;
+    float prev_blend_rate = blend_time_ > 0
+        ? static_cast<float>(prev_blend_rate_) / blend_time_
+        : 0.0f;
+    if (prev_blend_rate < 0.0f) prev_blend_rate = 0.0f;
+    if (prev_blend_rate > 1.0f) prev_blend_rate = 1.0f;
 
     if (prev_attach_index_ != -1)
     {

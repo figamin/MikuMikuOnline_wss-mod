@@ -6,6 +6,7 @@
 		},
 	"option":
 		{
+			"exit_server":		"Exit Server",
 			"status":
 				{
 					"name":					"Status",
@@ -25,19 +26,41 @@
 					"name":					"Display",
 					"show_nametag":			"Nametags and balloons",
 					"show_nametag_json":	"{\"ON\":1,\"OFF\":0}",
-					"show_modelname":		"Model names",
+					"show_modelname":		"Missing model names",
 					"show_modelname_json":	"{\"ON\":1,\"OFF\":0}"
+				},
+			
+			"video":
+				{
+					"name":					"Video",
+					"window_mode":			"Display mode",
+					"window_mode_json":		"{\"Windowed\":0,\"Fullscreen\":1,\"Borderless\":2}",
+					"resolution":			"Resolution",
+					"resolution_desktop":	"Monitor size",
+					"antialias":			"Anti-aliasing",
+					"antialias_json":		"{\"Off\":0,\"2x\":2,\"4x\":4,\"8x\":8}",
+					"antialias_note":		"Anti-aliasing applies after restarting the game"
 				},
 			
 			"input":
 				{
 					"name":					"Input",
-					"gamepad_type":			"Gamepad type",
+					"gamepad_type":			"Camera stick layout",
 					"gamepad_type_json":	"{\"Type1\":0,\"Type2\":1,\"Type3\":2}",
-					"gamepad_enable":			"Gamepad Enable",
+					"gamepad_enable":		"Use gamepad",
 					"gamepad_enable_json":	"{\"Always\":0,\"Only Window Active\":1}",
+					"gamepad_jump":			"  Jump (Space)",
+					"gamepad_jump_json":	"{\"Off\":0,\"1\":1,\"2\":2,\"3\":3,\"4\":4,\"5\":5,\"6\":6,\"7\":7,\"8\":8,\"9\":9,\"10\":10,\"11\":11,\"12\":12}",
+					"gamepad_speed":		"  Walk/Run (Shift)",
+					"gamepad_speed_json":	"{\"Off\":0,\"1\":1,\"2\":2,\"3\":3,\"4\":4,\"5\":5,\"6\":6,\"7\":7,\"8\":8,\"9\":9,\"10\":10,\"11\":11,\"12\":12}",
+					"gamepad_warp":			"  Warp (M)",
+					"gamepad_warp_json":	"{\"Off\":0,\"1\":1,\"2\":2,\"3\":3,\"4\":4,\"5\":5,\"6\":6,\"7\":7,\"8\":8,\"9\":9,\"10\":10,\"11\":11,\"12\":12}",
+					"gamepad_sshot":		"  Screenshot (P)",
+					"gamepad_sshot_json":	"{\"Off\":0,\"1\":1,\"2\":2,\"3\":3,\"4\":4,\"5\":5,\"6\":6,\"7\":7,\"8\":8,\"9\":9,\"10\":10,\"11\":11,\"12\":12}",
+					"walk_change_type":		"Walk/Run switching",
+					"walk_change_type_json":"{\"Hold to walk\":0,\"Press to toggle\":1}",
 					"camera_direction":		"Camera direction",
-					"camera_direction_json":"{\"Always behind\":0,\"Independent\":1}"
+					"camera_direction_json":"{\"Behind player\":0,\"Free\":1}"
 				},
 				
 			"others":

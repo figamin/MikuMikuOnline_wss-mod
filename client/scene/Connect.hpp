@@ -64,6 +64,8 @@ private:
 
     // State
     bool return_flag_;
+    bool cancel_;
+    bool timed_out_;
 
     // ✅ Thread safety
     boost::mutex connect_mutex_;      // protects shared state below

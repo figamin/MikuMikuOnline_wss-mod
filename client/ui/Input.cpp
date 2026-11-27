@@ -721,7 +721,7 @@ void Input::ProcessInput(InputManager* input)
 								}
 							}
 						}
-						selecting_coursorpoint_ = std::make_pair<int,int>(prev_cursor_pos,cnt);
+						selecting_coursorpoint_ = std::make_pair(prev_cursor_pos,cnt);
 						SetKeyInputSelectArea(selecting_coursorpoint_.first,selecting_coursorpoint_.second,input_handle_);
 						SetKeyInputCursorPosition(selecting_coursorpoint_.second,input_handle_);
 						drag_flag_ = true;

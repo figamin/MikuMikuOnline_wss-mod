@@ -30,6 +30,8 @@ Connect::Connect(const ManagerAccessorPtr& manager_accessor) :
     command_manager_(std::make_shared<CommandManager>(manager_accessor_)),
     player_manager_(std::make_shared<PlayerManager>(manager_accessor_)),
     return_flag_(false),
+    cancel_(false),
+    timed_out_(false),
     font_handle_(-1),
     progress_(0.0f),
     current_step_(0)
@@ -51,6 +53,10 @@ Connect::Connect(const ManagerAccessorPtr& manager_accessor) :
 
 Connect::~Connect()
 {
+    {
+        boost::lock_guard<boost::mutex> lock(connect_mutex_);
+        cancel_ = true;
+    }
     if (connect_thread_.joinable()) {
         connect_thread_.join();
     }
@@ -76,6 +82,7 @@ void Connect::Begin()
     button_.set_on_click([this]() {
         boost::lock_guard<boost::mutex> lock(connect_mutex_);
         return_flag_ = true;
+        cancel_ = true;
     });
 
     // Draw first frame immediately to avoid black screen
@@ -121,15 +128,25 @@ void Connect::AsyncInitialize()
             current_step_ = 2; // Authenticating
         }
 
-        // Wait for ready or error
+        const auto deadline = boost::chrono::steady_clock::now() + boost::chrono::seconds(20);
         for (;;) {
             CommandManager::Status s;
             {
                 boost::lock_guard<boost::mutex> lock(connect_mutex_);
+                if (cancel_) {
+                    return;
+                }
                 s = command_manager_->status();
             }
             if (s == CommandManager::STATUS_READY || s >= CommandManager::STATUS_ERROR) {
                 break;
+            }
+            if (boost::chrono::steady_clock::now() >= deadline) {
+                Logger::Error(_T("Server did not respond: %s:%d"),
+                    unicode::ToTString(account_manager_->host()), config_manager_->port());
+                boost::lock_guard<boost::mutex> lock(connect_mutex_);
+                timed_out_ = true;
+                return;
             }
             boost::this_thread::sleep_for(boost::chrono::milliseconds(10));
         }
@@ -159,6 +176,17 @@ void Connect::Update()
     command_manager_->Update();
 
     boost::lock_guard<boost::mutex> lock(connect_mutex_);
+
+    if (timed_out_) {
+        message_.set_text(L"Error: Server did not respond");
+        progress_ = 0.0f;
+        button_.Update();
+        message_.Update();
+        if (return_flag_) {
+            next_scene_ = std::make_shared<scene::Title>(manager_accessor_);
+        }
+        return;
+    }
 
     switch (command_manager_->status()) {
     case CommandManager::STATUS_ERROR:
